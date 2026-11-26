@@ -18,6 +18,10 @@ jobs:
           java-version: "21"
           cache: maven
 
+      # Docker Engine 29 rejects the older API version Testcontainers 1.x asks for by default
+      - name: Point Testcontainers at Docker API 1.44
+        run: echo "api.version=1.44" > ~/.docker-java.properties
+
       # Unit tests plus Testcontainers integration tests (Docker is available on GitHub runners)
       - name: Build and test
         run: mvn -B verify
