@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: payments-hub
+  threads:
+    virtual:
+      enabled: true          # Java 21 virtual threads for request handling and listeners
+  datasource:
+    url: jdbc:postgresql://localhost:5432/payments
+    username: payments
+    password: payments
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      auto-offset-reset: earliest
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/payments
+
+app:
+  topics:
+    outbound: payments.outbound
+    status: payments.status
+  gateway:
+    max-amount: 1000000.00
+    blocked-name-keyword: BLOCKED
+  outbox:
+    batch-size: 100
+    poll-interval-ms: 500
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

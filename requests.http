@@ -1,0 +1,51 @@
+### 1. Get an access token from the local Keycloak (client credentials)
+# @name token
+POST http://localhost:8180/realms/payments/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=payments-client&client_secret=local-dev-secret
+
+### 2. Submit a cross-border payment (AED, UAE -> UK)
+# @name create
+POST http://localhost:8080/api/v1/payments
+Authorization: Bearer {{token.response.body.access_token}}
+Idempotency-Key: inv-2026-001
+Content-Type: application/json
+
+{
+  "debtor":   { "name": "Al Noor Trading LLC", "iban": "AE070331234567890123456", "bic": "EBILAEAD" },
+  "creditor": { "name": "Northwind Components Ltd", "iban": "GB29NWBK60161331926819", "bic": "NWBKGB2L" },
+  "amount": 25000.00,
+  "currency": "AED",
+  "remittanceInfo": "Invoice 2026-001"
+}
+
+### 3. Retry with the same Idempotency-Key -> 200 with the original payment, no duplicate
+POST http://localhost:8080/api/v1/payments
+Authorization: Bearer {{token.response.body.access_token}}
+Idempotency-Key: inv-2026-001
+Content-Type: application/json
+
+{
+  "debtor":   { "name": "Al Noor Trading LLC", "iban": "AE070331234567890123456", "bic": "EBILAEAD" },
+  "creditor": { "name": "Northwind Components Ltd", "iban": "GB29NWBK60161331926819", "bic": "NWBKGB2L" },
+  "amount": 25000.00,
+  "currency": "AED"
+}
+
+### 4. Check status and audit trail
+GET http://localhost:8080/api/v1/payments/{{create.response.body.id}}
+Authorization: Bearer {{token.response.body.access_token}}
+
+### 5. Simulated screening hit -> REJECTED with RR04
+POST http://localhost:8080/api/v1/payments
+Authorization: Bearer {{token.response.body.access_token}}
+Idempotency-Key: inv-2026-002
+Content-Type: application/json
+
+{
+  "debtor":   { "name": "Al Noor Trading LLC", "iban": "AE070331234567890123456", "bic": "EBILAEAD" },
+  "creditor": { "name": "Blocked Imports Ltd", "iban": "GB29NWBK60161331926819", "bic": "NWBKGB2L" },
+  "amount": 100.00,
+  "currency": "AED"
+}
